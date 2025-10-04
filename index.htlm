@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="application-name" content="Mini-CRM Prospection" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta id="themeColorDark"  name="theme-color" media="(prefers-color-scheme: dark)"  content="#0b0f14" />
+  <meta id="themeColorLight" name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
+  <title>Mini-CRM Prospection — Intelligent (PWA + Firestore)</title>
+  <link id="runtime-manifest" rel="manifest" href="" />
+  <style>
+    /* ========= Ton thème d’origine (légères retouches mobile) ========= */
+    :root{
+      color-scheme: dark light;
+      --bg:#0b0f14;--panel:#111824;--muted:#182233;--card:#0e1520;
+      --txt:#e6edf3;--txt-dim:#9fb2c4;
+      --line:#213042;--grid:#1a2738;
+      --acc:#4da3ff;--acc-2:#8b5cf6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;
+      --chip:#0d1a2b;--chip-br:#27405f;--chip-on:#12345a;
+      --br:14px;--shadow:0 12px 30px rgba(0,0,0,.36);
+      --gradient-2: radial-gradient(1400px 700px at 0% -10%, rgba(77,163,255,.16), transparent 60%),
+                    radial-gradient(900px 500px at 110% -10%, rgba(139,92,246,.12), transparent 60%),
+                    radial-gradient(1600px 800px at 50% 120%, rgba(37,99,235,.10), transparent 60%);
+      --glass: color-mix(in oklab, var(--panel) 88%, transparent);
+      --tap: 44px; /* cible tactile minimale */
+    }
+    html[data-theme="light"]{
+      --bg:#f6f7fb;--panel:#ffffff;--muted:#edf1f7;--card:#f8faff;
+      --txt:#0b1220;--txt-dim:#4b5563;
+      --line:#d9e1ea;--grid:#e6edf5;
+      --acc:#2563eb;--acc-2:#7c3aed;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;
+      --chip:#edf2fa;--chip-br:#cfe0f3;--chip-on:#dbe8fb;
+      --shadow:0 10px 20px rgba(0,0,0,.08);
+      --glass: color-mix(in oklab, var(--panel) 90%, transparent);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;color:var(--txt);
+      font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;
+      background: var(--bg);
+      background-image: var(--gradient-2);
+      background-attachment: fixed;
+      background-size: 140% 140%, cover;
+      animation: bg-pan 36s linear infinite;
+      transition: background-color .25s ease, color .2s ease;
+    }
+    @keyframes bg-pan { from{background-position:0% 0%, center} to{background-position:200% 200%, center} }
+    header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid var(--line)}
+    .wrap{max-width:1200px;margin:0 auto;padding:16px}
+    h1{margin:0;font-size:20px;letter-spacing:.3px;display:flex;gap:10px;align-items:center}
+
+    .nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .tab{position:relative;min-height:var(--tap);padding:10px 14px;border:1px solid var(--line);background:var(--panel);color:var(--txt-dim);border-radius:999px;cursor:pointer;transition:.25s}
+    .tab.active{color:white;border-color:transparent;background:linear-gradient(90deg,var(--acc),var(--acc-2))}
+    .tab span{position:relative}
+
+    main{max-width:1200px;margin:18px auto;padding:0 16px 120px}
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width:960px){.grid{grid-template-columns: 1.2fr .8fr}}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--br);box-shadow:var(--shadow)}
+    .card h2{margin:0 0 10px;font-size:16px}
+    .card .head{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--line)}
+    .card .body{padding:14px}
+
+    .muted{color:var(--txt-dim)}
+    .row{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+    .row>.col-12{grid-column:span 12}.row>.col-6{grid-column:span 12}.row>.col-4{grid-column:span 12}.row>.col-3{grid-column:span 12}
+    @media(min-width:720px){.row>.col-6{grid-column:span 6}.row>.col-4{grid-column:span 4}.row>.col-3{grid-column:span 3}}
+
+    input,select,textarea{width:100%;padding:12px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);outline:none;transition:border-color .15s ease, background-color .2s ease}
+    textarea{min-height:84px;resize:vertical}
+    label{display:block;font-size:12px;color:var(--txt-dim);margin:8px 0 6px}
+
+    .btn{appearance:none;border:1px solid var(--line);background:var(--muted);color:var(--txt);padding:11px 14px;border-radius:14px;cursor:pointer;transition:transform .08s ease, filter .15s;min-height:var(--tap)}
+    .btn:hover{filter:brightness(1.06)}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{border-color:transparent;color:white;background:linear-gradient(90deg,var(--acc),var(--acc-2));background-size:200% 100%}
+    .btn.ghost{background:transparent}
+    .btn.danger{background:color-mix(in oklab, var(--bad) 14%, var(--panel));border-color:color-mix(in oklab, var(--bad) 40%, var(--line));color:color-mix(in oklab, var(--bad) 92%, white)}
+
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+    table{width:100%;border-collapse:separate;border-spacing:0 8px}
+    th,td{text-align:left;font-size:13px;padding:10px 12px}
+    thead th{color:var(--txt-dim);cursor:pointer;user-select:none}
+    thead th .arrow{opacity:.5;margin-left:6px}
+    tbody tr{background:var(--card);border:1px solid var(--grid)}
+    tbody tr td:first-child{border-top-left-radius:10px;border-bottom-left-radius:10px}
+    tbody tr td:last-child{border-top-right-radius:10px;border-bottom-right-radius:10px}
+
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;border:1px solid transparent}
+    .pill.ok{background:color-mix(in oklab, var(--ok) 18%, var(--panel));color:color-mix(in oklab, var(--ok) 92%, white);border-color:color-mix(in oklab, var(--ok) 40%, var(--panel))}
+    .pill.warn{background:color-mix(in oklab, var(--warn) 18%, var(--panel));color:color-mix(in oklab, var(--warn) 92%, white);border-color:color-mix(in oklab, var(--warn) 40%, var(--panel))}
+    .pill.bad{background:color-mix(in oklab, var(--bad) 18%, var(--panel));color:color-mix(in oklab, var(--bad) 92%, white);border-color:color-mix(in oklab, var(--bad) 40%, var(--panel))}
+    .pill.neutral{background:color-mix(in oklab, var(--acc) 12%, var(--panel));color:color-mix(in oklab, var(--acc) 92%, white);border-color:color-mix(in oklab, var(--acc) 40%, var(--panel))}
+
+    .tag{display:inline-block;margin:2px 4px 0 0;padding:4px 8px;font-size:11px;border-radius:999px;border:1px solid var(--chip-br);background:var(--chip);color:color-mix(in oklab, var(--acc) 40%, var(--txt))}
+
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .kpi .item{background:var(--card);border:1px solid var(--grid);border-radius:12px;padding:14px}
+    .kpi .item .val{font-size:22px;font-weight:700;margin-top:6px}
+
+    .right{display:flex;gap:8px;align-items:center}
+    .search{position:relative}
+    .search input{padding-left:36px}
+    .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.6}
+    .help{font-size:12px;color:var(--txt-dim)}
+    .link{color:color-mix(in oklab, var(--acc) 92%, white);text-decoration:none}
+    .link:hover{text-decoration:underline}
+    .flex{display:flex;gap:8px;align-items:center}
+    .space{height:8px}
+    .small{font-size:12px}
+    .badge{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);background:var(--muted);color:var(--txt);padding:6px 10px;border-radius:999px}
+
+    .sticky-footer{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:center;pointer-events:none}
+    .sticky-footer .inner{pointer-events:auto;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);padding:8px 12px;border-radius:999px;display:flex;gap:10px;align-items:center}
+
+    .kanban{display:grid;gap:12px}
+    @media(min-width:960px){.kanban{grid-template-columns: repeat(6, 1fr)}}
+    .col{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:220px;display:flex;flex-direction:column}
+    .col .col-head{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+    .col .col-body{padding:12px;display:flex;flex-direction:column;gap:10px}
+    .kb-card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:10px}
+    .kb-card .title{font-weight:600}
+    .drop-hint{opacity:.6;font-size:12px}
+
+    .score{display:flex;align-items:center;gap:8px}
+    .score .bar{flex:1;height:8px;border-radius:999px;background:var(--muted);border:1px solid var(--line);position:relative;overflow:hidden}
+    .score .bar > i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--ok),var(--acc-2))}
+    .score .val{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+
+    .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--muted);border:1px solid var(--line);color:var(--txt);padding:10px 14px;border-radius:999px;box-shadow:var(--shadow);display:none;z-index:60}
+    .toast.show{display:block}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal.show{display:flex}
+    .modal .panel{width:min(860px,92vw);max-height:86vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+    .modal .panel .head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+    .modal .panel .body{padding:14px}
+
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+    .chip{border:1px solid var(--chip-br);background:var(--chip);color:color-mix(in oklab, var(--acc) 40%, var(--txt));border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer}
+    .chip.active{background:var(--chip-on);border-color:color-mix(in oklab, var(--acc) 40%, var(--chip-br));color:color-mix(in oklab, var(--acc) 92%, white)}
+    .chip .x{opacity:.7;margin-left:6px}
+
+    .palette{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:70}
+    .palette.show{display:flex}
+    .palette .box{width:min(760px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+    .palette .box .head{padding:10px 12px;border-bottom:1px solid var(--line)}
+    .palette .box .head input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--txt)}
+    .palette .list{max-height:46vh;overflow:auto}
+    .palette .item{padding:10px 12px;border-bottom:1px solid var(--grid);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+    .palette .item:hover,.palette .item.active{background:var(--muted)}
+    .palette .hint{font-size:12px;color:var(--txt-dim)}
+
+    .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .cal-cell{border:1px solid var(--grid);border-radius:10px;min-height:90px;background:var(--card);padding:8px;display:flex;flex-direction:column}
+    .cal-day{font-size:12px;color:var(--txt-dim);margin-bottom:6px}
+    .cal-cell.today{outline:2px solid var(--acc)}
+    .cal-cell .dot{width:6px;height:6px;border-radius:999px;background:var(--acc);display:inline-block;margin-right:4px}
+    .cal-cell .overdue{background:var(--bad)}
+    .cal-right{border:1px solid var(--grid);background:var(--panel);border-radius:12px;padding:12px}
+    .cal-wrap{display:grid;gap:12px}
+    @media(min-width:960px){.cal-wrap{grid-template-columns:2fr 1fr}}
+
+    /* login */
+    .auth-wrap{max-width:420px;margin:40px auto}
+    .brand{display:flex;gap:10px;align-items:center;justify-content:center;margin:20px 0}
+    .brand .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc-2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>
+        Mini-CRM Prospection — Intelligent
+        <button id="themeBtn" class="btn" title="Basculer thème (clair/sombre)">☀️/🌙</button>
+        <span class="badge" id="orgBadge" style="display:none"></span>
+        <span class="badge" id="userBadge" style="display:none"></span>
+        <button id="logoutBtn" class="btn" style="display:none">Se déconnecter</button>
+      </h1>
+      <div class="nav" id="nav" style="display:none"></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="authView" class="auth-wrap" style="display:none">
+      <div class="card">
+        <div class="head"><h2>Connexion</h2><div class="muted small">Lien magique par e-mail</div></div>
+        <div class="body">
+          <div class="brand"><div class="logo">CRM</div><div><b>Connexion sécurisée</b><div class="small muted">Org ID + Invite Token</div></div></div>
+          <form id="loginForm">
+            <div class="row">
+              <div class="col-12">
+                <label>Adresse e-mail</label>
+                <input name="email" type="email" required placeholder="prenom.nom@entreprise.com" />
+              </div>
+              <div class="col-6">
+                <label>Org ID</label>
+                <input name="orgId" required placeholder="ex: my-org" />
+              </div>
+              <div class="col-6">
+                <label>Invite Token</label>
+                <input name="invite" required placeholder="code d’invitation" />
+              </div>
+            </div>
+            <div class="space"></div>
+            <div class="toolbar">
+              <button class="btn primary" type="submit">Recevoir le lien par e-mail</button>
+            </div>
+            <div class="space"></div>
+            <div class="small muted">
+              <b>Ultra simple :</b> tu saisis <i>e-mail</i> + <i>Org ID</i> + <i>Invite Token</i> → si le token est bon, tu reçois le lien. Sinon, rien n’est envoyé.
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="view" style="display:none"></div>
+  </main>
+
+  <!-- Footer persistant -->
+  <div class="sticky-footer" id="footerBar" style="display:none">
+    <div class="inner small">
+      <span class="badge">🟢 Temps réel Firestore</span>
+      <button id="btnBackup" class="btn">Exporter JSON</button>
+      <label class="btn" for="fileRestore">Importer JSON</label>
+      <input id="fileRestore" type="file" accept="application/json" style="display:none" />
+      <button id="btnReset" class="btn danger">Vider l’org (⚠️)</button>
+      <button id="installBtn" class="btn primary" style="display:none">➕ Installer l’app</button>
+      <span class="help">Astuce : Ctrl/Cmd-K pour la palette</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal">
+    <div class="panel">
+      <div class="head"><b id="modalTitle">Détail</b><button id="modalClose" class="btn">Fermer</button></div>
+      <div id="modalBody" class="body"></div>
+    </div>
+  </div>
+
+  <!-- Palette -->
+  <div id="palette" class="palette">
+    <div class="box">
+      <div class="head"><input id="paletteInput" placeholder="Aller à… créer… (Ctrl/Cmd-K)" /></div>
+      <div id="paletteList" class="list"></div>
+    </div>
+  </div>
+
+  <script type="module">
+  /* =========================================================
+     Firebase (Auth + Firestore) — remplis la config ci-dessous
+     ========================================================= */
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import {
+    getAuth, isSignInWithEmailLink, sendSignInLinkToEmail,
+    signInWithEmailLink, onAuthStateChanged, signOut
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import {
+    getFirestore, collection, doc, query, where, onSnapshot, getDoc,
+    setDoc, updateDoc, deleteDoc, serverTimestamp, addDoc, writeBatch,
+    enableIndexedDbPersistence, getDocs
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+  const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAPlzx9bRE-zWOHxRaVWyWEURFwTP8BMMs",
+  authDomain: "crm2025-1d705.firebaseapp.com",
+  projectId: "crm2025-1d705",
+  storageBucket: "crm2025-1d705.appspot.com",
+  messagingSenderId: "557455411965",
+  appId: "1:557455411965:web:09b463aeffdf23fde30c94",
+  measurementId: "G-5X48J9T1TC"
+};
+
+
+  // Optionnel : valeur par défaut d’orga (peut être vide)
+  const DEFAULT_ORG_ID = "";
+
+  /* ======================= App State ======================= */
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+  enableIndexedDbPersistence(db).catch(()=>{ /* multi-tab */ });
+
+  const state = {
+    orgId: "",
+    user: null,
+    ready: false,
+    meta: { updatedAt: "", createdAt: "" },
+    settings: { owner:"", tz:"", notifications:false, scoreWeights:null },
+    companies: [], contacts: [], activities: [], sequences: []
+  };
+
+  /* ======================= UI Helpers ======================= */
+  const $  = (sel,root=document)=>root.querySelector(sel);
+  const $$ = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+  function showToast(msg){ const t=$("#toast"); if(!t) return; t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 1400); }
+  function fmtDate(d){ if(!d) return ""; const x=new Date(d); if(Number.isNaN(x)) return d; return x.toISOString().slice(0,10); }
+  function daysFromNow(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+  function uid(){ return Math.random().toString(36).slice(2,10); }
+  function openModal(html, title="Détail"){ $("#modalTitle").textContent=title; $("#modalBody").innerHTML=html; $("#modal").classList.add("show"); }
+  function closeModal(){ $("#modal").classList.remove("show"); }
+  function linkLinkedInCompany(name){ const q=encodeURIComponent(name+' site:linkedin.com/company'); return `https://www.bing.com/search?q=${q}`; }
+  function linkLinkedInPeople(name, company){ const q=encodeURIComponent(`${name} ${company||''} site:linkedin.com/in`); return `https://www.bing.com/search?q=${q}`; }
+
+  /* ============ Thème + PWA ============ */
+  initTheme(); initPWA();
+  function initTheme(){
+    const saved = localStorage.getItem('miniCRM_theme');
+    const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    const initial = saved || (prefersLight ? 'light' : '');
+    if(initial==='light') document.documentElement.setAttribute('data-theme','light');
+    updateThemeMeta();
+    $("#themeBtn").addEventListener("click", ()=>{
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur==='light' ? '' : 'light';
+      if(next) document.documentElement.setAttribute('data-theme', next);
+      else document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('miniCRM_theme', next);
+      updateThemeMeta();
+    });
+    function updateThemeMeta(){
+      const c = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+      let meta = document.querySelector('meta[name="theme-color"]:not([media])');
+      if(!meta){ meta = document.createElement('meta'); meta.setAttribute('name','theme-color'); document.head.appendChild(meta); }
+      meta.setAttribute('content', c || '#0b0f14');
+    }
+  }
+  function initPWA(){
+    function makeIcon(size){
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const r = size/12;
+      const g = ctx.createLinearGradient(0,0,size,size);
+      const acc  = getCss('--acc'), acc2 = getCss('--acc-2');
+      g.addColorStop(0, acc); g.addColorStop(1, acc2);
+      ctx.fillStyle = g; roundRect(ctx, r, r, size-2*r, size-2*r, r*2); ctx.fill();
+      ctx.font = `bold ${Math.floor(size*0.36)}px system-ui, Arial`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.fillText('CRM', size/2, size/2+size*0.02);
+      return canvas.toDataURL('image/png');
+      function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+      function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#4da3ff'; }
+    }
+    const icon192 = makeIcon(192);
+    const icon512 = makeIcon(512);
+    const apple180 = makeIcon(180);
+
+    const fav = document.createElement('link'); fav.rel='icon'; fav.sizes='32x32'; fav.href=icon192; document.head.appendChild(fav);
+    const apple = document.createElement('link'); apple.rel='apple-touch-icon'; apple.sizes='180x180'; apple.href=apple180; document.head.appendChild(apple);
+
+    const manifest = {
+      name: 'Mini-CRM Prospection — Intelligent',
+      short_name: 'Mini-CRM',
+      description: 'Mini-CRM temps réel (Firestore), installable (PWA).',
+      id: '/mini-crm',
+      start_url: './?source=a2hs#/dashboard',
+      scope: './',
+      display: 'standalone',
+      background_color: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0b0f14',
+      theme_color: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0b0f14',
+      icons: [
+        { src: icon192, sizes:'192x192', type:'image/png', purpose:'any maskable' },
+        { src: icon512, sizes:'512x512', type:'image/png', purpose:'any maskable' }
+      ],
+      shortcuts: [
+        { name:'Dashboard', short_name:'Dashboard', url:'#/dashboard', description:'Ouvrir le dashboard', icons:[{src:icon192,sizes:'192x192',type:'image/png'}] },
+        { name:'Entreprises', short_name:'Comptes', url:'#/companies', description:'Aller aux entreprises', icons:[{src:icon192,sizes:'192x192',type:'image/png'}] },
+        { name:'Contacts', short_name:'Contacts', url:'#/contacts', description:'Aller aux contacts', icons:[{src:icon192,sizes:'192x192',type:'image/png'}] },
+        { name:'Pipeline', short_name:'Pipeline', url:'#/pipeline', description:'Voir le pipeline', icons:[{src:icon192,sizes:'192x192',type:'image/png'}] }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+    const url = URL.createObjectURL(blob);
+    document.getElementById('runtime-manifest').setAttribute('href', url);
+
+    if('serviceWorker' in navigator){
+      const swCode = `
+        const CACHE = 'mini-crm-v1';
+        const CORE = [ self.registration.scope ];
+        self.addEventListener('install', e=>{ e.waitUntil((async()=>{ const c=await caches.open(CACHE); try{ await c.addAll(CORE); }catch{}; self.skipWaiting(); })()); });
+        self.addEventListener('activate', e=>{ e.waitUntil((async()=>{ const keys = await caches.keys(); await Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))); self.clients.claim(); })()); });
+        self.addEventListener('fetch', e=>{
+          const {request} = e; if(request.method!=='GET' || new URL(request.url).origin !== location.origin) return;
+          e.respondWith((async()=>{ const cached = await caches.match(request); if(cached) return cached; try{ const net = await fetch(request); const c = await caches.open(CACHE); c.put(request, net.clone()); return net; }catch(err){ return cached || Response.error(); } })());
+        });
+      `;
+      const swBlob = new Blob([swCode], {type:'text/javascript'});
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob), {scope:'./'}).catch(console.warn);
+    }
+
+    // Install prompt UI
+    let deferredInstall = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e)=>{
+      e.preventDefault(); deferredInstall = e; if(installBtn) installBtn.style.display='inline-flex';
+    });
+    window.addEventListener('appinstalled', ()=>{ showToast("Installée sur l'écran d'accueil"); if(installBtn) installBtn.style.display='none'; deferredInstall=null; });
+    if(installBtn){ installBtn.addEventListener('click', async ()=>{ if(!deferredInstall) return; deferredInstall.prompt(); try{ await deferredInstall.userChoice; }catch{} deferredInstall=null; installBtn.style.display='none'; }); }
+  }
+
+  /* ======================= Auth Flow ======================= */
+  const authView  = $("#authView");
+  const viewEl    = $("#view");
+  const navEl     = $("#nav");
+  const orgBadge  = $("#orgBadge");
+  const userBadge = $("#userBadge");
+  const logoutBtn = $("#logoutBtn");
+  const footerBar = $("#footerBar");
+
+  onAuthStateChanged(auth, async (user)=>{
+    state.user = user || null;
+    if(isSignInWithEmailLink(auth, window.location.href)){
+      // Finalise le lien magique
+      let email = localStorage.getItem("miniCRM_pendingEmail") || window.prompt("Confirme ton e-mail pour te connecter");
+      let orgId = new URLSearchParams(window.location.search).get("org") || localStorage.getItem("miniCRM_orgId") || DEFAULT_ORG_ID;
+      if(!orgId){ alert("Org ID manquant"); return; }
+      try{
+        await signInWithEmailLink(auth, email, window.location.href);
+        localStorage.removeItem("miniCRM_pendingEmail");
+        localStorage.setItem("miniCRM_orgId", orgId);
+        history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+        showToast("Connecté ✔");
+      }catch(e){ console.error(e); alert("Lien invalide ou expiré."); }
+      return; // onAuthStateChanged sera rappelé
+    }
+    if(state.user){
+      // connecté
+      state.orgId = localStorage.getItem("miniCRM_orgId") || DEFAULT_ORG_ID;
+      if(!state.orgId){ // sans org on force login
+        showAuth();
+        return;
+      }
+      showApp();
+      await attachRealtime(state.orgId);
+    }else{
+      showAuth();
+    }
+  });
+
+  function showAuth(){
+    navEl.style.display="none";
+    viewEl.style.display="none";
+    footerBar.style.display="none";
+    orgBadge.style.display="none";
+    userBadge.style.display="none";
+    logoutBtn.style.display="none";
+    authView.style.display="block";
+  }
+  function showApp(){
+    authView.style.display="none";
+    navEl.style.display="flex";
+    viewEl.style.display="block";
+    footerBar.style.display="flex";
+    orgBadge.textContent = "Org: " + state.orgId;
+    userBadge.textContent= state.user?.email || "";
+    orgBadge.style.display="inline-flex";
+    userBadge.style.display="inline-flex";
+    logoutBtn.style.display="inline-flex";
+  }
+
+  $("#loginForm")?.addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const email  = f.get("email").trim();
+    const orgId  = f.get("orgId").trim();
+    const invite = f.get("invite").trim();
+    if(!email || !orgId || !invite){ return alert("Champs manquants"); }
+
+    // Vérifie l’accès côté client (prototype) :
+    // On attend dans Firestore: doc orgs/{orgId} avec invites:[ "TOKEN1","TOKEN2", ... ]
+    try{
+      const orgDoc = await getDoc(doc(db, "orgs", orgId));
+      if(!orgDoc.exists()){ alert("Org ID inconnu"); return; }
+      const data = orgDoc.data() || {};
+      const okByToken = Array.isArray(data.invites) && data.invites.includes(invite);
+      const emailDomain = (email.split("@")[1]||"").toLowerCase();
+      const okByDomain = Array.isArray(data.domains) && data.domains.map(x=>x.toLowerCase()).includes(emailDomain);
+      const okByMember = Array.isArray(data.members) && data.members.map(x=>x.toLowerCase()).includes(email.toLowerCase());
+      if(!(okByToken || okByDomain || okByMember)){
+        alert("Invite Token invalide (ou domaine/e-mail non autorisé).");
+        return;
+      }
+      // Envoie le lien magique
+      const actionCodeSettings = {
+        url: window.location.origin + window.location.pathname + "?org=" + encodeURIComponent(orgId),
+        handleCodeInApp: true
+      };
+      await sendSignInLinkToEmail(auth, email, actionCodeSettings);
+      localStorage.setItem("miniCRM_pendingEmail", email);
+      localStorage.setItem("miniCRM_orgId", orgId);
+      alert("Lien envoyé ! Vérifie ta boîte mail.");
+    }catch(err){
+      console.error(err);
+      alert("Erreur envoi du lien.");
+    }
+  });
+
+  logoutBtn.addEventListener("click", async ()=>{
+    await signOut(auth);
+    showAuth();
+  });
+
+  /* ======================= Firestore Data Layer ======================= */
+  // Collections: orgs/{orgId}/companies|contacts|activities|sequences ; meta/settings
+  let unsubscribers = [];
+  function detachRealtime(){ unsubscribers.forEach(fn=>fn&&fn()); unsubscribers=[]; }
+
+  async function attachRealtime(orgId){
+    detachRealtime();
+    state.orgId = orgId;
+
+    const orgRef = doc(db, "orgs", orgId);
+    const colCompanies = collection(orgRef, "companies");
+    const colContacts  = collection(orgRef, "contacts");
+    const colActs      = collection(orgRef, "activities");
+    const colSeq       = collection(orgRef, "sequences");
+    const docSettings  = doc(orgRef, "meta", "settings");
+
+    // Meta org (timestamps)
+    const orgSnap = await getDoc(orgRef);
+    state.meta.createdAt = orgSnap.exists()? (orgSnap.data().createdAt || "") : "";
+    state.meta.updatedAt = orgSnap.exists()? (orgSnap.data().updatedAt || "") : "";
+
+    unsubscribers.push(onSnapshot(colCompanies, (snap)=>{
+      state.companies = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=> (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+      if(currentTabFromHash()==='companies' || currentTabFromHash()==='dashboard' || currentTabFromHash()==='pipeline' || currentTabFromHash()==='followup' || currentTabFromHash()==='calendar'){ rerender(); }
+    }));
+    unsubscribers.push(onSnapshot(colContacts, (snap)=>{
+      state.contacts = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=> (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+      if(currentTabFromHash()==='contacts' || currentTabFromHash()==='dashboard' || currentTabFromHash()==='followup' || currentTabFromHash()==='calendar'){ rerender(); }
+    }));
+    unsubscribers.push(onSnapshot(colActs, (snap)=>{
+      state.activities = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=> (b.date||"").localeCompare(a.date||""));
+      if(currentTabFromHash()==='activities' || currentTabFromHash()==='dashboard' || currentTabFromHash()==='followup' || currentTabFromHash()==='calendar'){ rerender(); }
+    }));
+    unsubscribers.push(onSnapshot(colSeq, (snap)=>{
+      state.sequences = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=> (a.step||0)-(b.step||0));
+      if(currentTabFromHash()==='sequences'){ rerender(); }
+    }));
+    unsubscribers.push(onSnapshot(docSettings, (d)=>{
+      if(d.exists()){ const s=d.data(); state.settings = { owner:s.owner||"", tz:s.tz||Intl.DateTimeFormat().resolvedOptions().timeZone, notifications: !!s.notifications, scoreWeights: s.scoreWeights||null }; }
+      if(currentTabFromHash()==='settings'){ rerender(); }
+    }));
+  }
+
+  function orgPath(col, id=""){ return ["orgs", state.orgId, col, id].filter(Boolean); }
+  async function fsAdd(col, rec){
+    const ref = doc(db, ...orgPath(col, rec.id||uid()));
+    await setDoc(ref, {...rec, id: ref.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
+    await updateDoc(doc(db, "orgs", state.orgId), { updatedAt: serverTimestamp() }).catch(()=>{});
+    return ref.id;
+  }
+  async function fsUpdate(col, id, fields){
+    const ref = doc(db, ...orgPath(col, id));
+    await updateDoc(ref, {...fields, updatedAt: serverTimestamp()});
+    await updateDoc(doc(db, "orgs", state.orgId), { updatedAt: serverTimestamp() }).catch(()=>{});
+  }
+  async function fsDel(col, id){
+    await deleteDoc(doc(db, ...orgPath(col, id)));
+    await updateDoc(doc(db, "orgs", state.orgId), { updatedAt: serverTimestamp() }).catch(()=>{});
+  }
+  async function fsSaveSettings(obj){
+    await setDoc(doc(db, "orgs", state.orgId, "meta", "settings"), {...obj}, {merge:true});
+  }
+
+  /* ======================= Scoring & Utils (inchangé) ======================= */
+  const DEFAULT_WEIGHTS = { priority:{Haute:30,Moyenne:15,Basse:0}, status:{Prospect:10,Discovery:20,Qualified:30,Proposal:35,Won:10,Lost:0}, linkedin:5, emails:5, website:5, phone:5, dueSoon:10, overdue:-10, tags:{IR:10,KSA:5,Listed:5} };
+  function getWeights(){ return state.settings?.scoreWeights || DEFAULT_WEIGHTS; }
+  function scoreCompany(c){
+    const w=getWeights(); let s=0;
+    if(w.priority[c.priority]) s+=w.priority[c.priority];
+    if(w.status[c.status]) s+=w.status[c.status];
+    if(c.linkedin) s+=w.linkedin; if(c.website) s+=w.website; if(c.phone) s+=w.phone;
+    if((c.emails||"").match(/@/)) s+=w.emails;
+    if(c.nextDate){ const d=new Date(c.nextDate), td=new Date(); td.setHours(0,0,0,0); d.setHours(0,0,0,0); if(d<td) s+=w.overdue; else if((d-td)/86400000<=2) s+=w.dueSoon; }
+    (c.tags||'').split(',').map(t=>t.trim()).filter(Boolean).forEach(t=>{ const v=w.tags[t]; if(v) s+=v; });
+    return {score: Math.max(0,Math.min(100,s))};
+  }
+  function statusPill(status){ const map={ 'Prospect':'neutral','Discovery':'ok','Qualified':'ok','Proposal':'warn','Won':'ok','Lost':'bad' }; const k=map[status]||'neutral'; return `<span class="pill ${k}">${status||'—'}</span>`; }
+  function dueClass(date){ if(!date) return ''; const d=new Date(date); const t=new Date(); t.setHours(0,0,0,0); d.setHours(0,0,0,0); if(d<t) return 'bad'; if(d.getTime()===t.getTime()) return 'warn'; return 'ok'; }
+  function scoreBadge(c){ const {score}=scoreCompany(c); const color = score>=70?'ok':score>=40?'warn':'bad'; return `<div class="score"><div class="bar"><i style="width:${score}%"></i></div><div class="pill ${color}">${score}</div></div>`; }
+  function nextActionSuggestion(target){
+    if(target.emails){ const mail = (target.emails||'').split(/[,;\s]+/).map(x=>x.trim()).find(x=>x.includes("@")); if(mail) return `Envoyer un email à ${mail}`; }
+    if(target.linkedin) return 'Envoyer une DM LinkedIn';
+    if(target.phone) return 'Passer un appel';
+    return 'Chercher un point de contact';
+  }
+
+  /* ======================= Command Palette & Global UI ======================= */
+  const paletteEl = document.getElementById('palette'), paletteInput = document.getElementById('paletteInput'), paletteList = document.getElementById('paletteList');
+  let paletteItems = [], paletteIndex = 0;
+
+  function buildNav(){
+    const tabs=[
+      {id:'dashboard',label:'Dashboard'},
+      {id:'followup',label:'Suivi'},
+      {id:'pipeline',label:'Pipeline'},
+      {id:'companies',label:'Entreprises'},
+      {id:'contacts',label:'Contacts'},
+      {id:'calendar',label:'Calendrier'},
+      {id:'activities',label:'Activités'},
+      {id:'sequences',label:'Séquences'},
+      {id:'settings',label:'Paramètres'}
+    ];
+    const nav = document.getElementById('nav'); nav.innerHTML='';
+    tabs.forEach(t=>{
+      const b=document.createElement('button');
+      b.className='tab';
+      b.innerHTML='<span>'+t.label+'</span>';
+      b.dataset.tab=t.id;
+      nav.appendChild(b);
+    });
+    nav.addEventListener('click',(e)=>{
+      const btn = e.target.closest('.tab'); if(!btn) return;
+      const id = btn.dataset.tab; openTab(id, true);
+    });
+  }
+  function activate(tabId){ $$('.tab',navEl).forEach((b)=>{ b.classList.toggle('active', b.dataset.tab===tabId); }); }
+  function openTab(tabId, push){
+    activate(tabId);
+    const v=document.getElementById('view'); v.innerHTML='';
+    const fn=views[tabId];
+    if(fn){ v.appendChild(fn()); }
+    if(push){ location.hash = '/'+tabId; }
+  }
+  function currentTabFromHash(){ const m=location.hash.match(/#\/([^?]+)/); return m? m[1] : 'dashboard'; }
+  function rerender(){ openTab(currentTabFromHash(), false); }
+
+  function buildCommands(){
+    const tabs=['dashboard','followup','pipeline','companies','contacts','calendar','activities','sequences','settings'];
+    const go = tabs.map(id=>({group:'Aller à', label:id, hint:id, action:()=>openTab(id,true), key:id}));
+    const create = [
+      {group:'Créer', label:'Nouvelle entreprise', hint:'Entreprises', action:()=>{ openTab('companies',true); setTimeout(()=>{ document.querySelector('#companyForm input[name="name"]')?.focus(); },0); }, key:'new company'},
+      {group:'Créer', label:'Nouveau contact', hint:'Contacts', action:()=>{ openTab('contacts',true); setTimeout(()=>{ document.querySelector('#contactForm input[name="name"]')?.focus(); },0); }, key:'new contact'},
+      {group:'Créer', label:'Nouvelle activité', hint:'Activités', action:()=>{ openTab('activities',true); setTimeout(()=>{ document.querySelector('#actForm input[name="summary"]')?.focus(); },0); }, key:'new activity'}
+    ];
+    const quick = [{group:'Divers', label:'Exporter JSON', hint:'Sauvegarde', action:backupJSON, key:'export json'}];
+    return [...go, ...create, ...quick];
+  }
+  function openPalette(){ paletteItems = buildCommands(); paletteIndex = 0; renderPaletteList(paletteItems); paletteEl.classList.add('show'); paletteInput.value=''; paletteInput.focus(); }
+  function closePalette(){ paletteEl.classList.remove('show'); }
+  function renderPaletteList(items){
+    if(items.length===0){ paletteList.innerHTML = `<div class="item"><span>Aucun résultat</span></div>`; return; }
+    paletteList.innerHTML = items.map((it,i)=>`
+      <div class="item ${i===paletteIndex?'active':''}" data-i="${i}">
+        <span>${it.group} · <b>${it.label}</b></span>
+        <span class="hint">${it.hint||''}</span>
+      </div>`).join('');
+    $$('.item', paletteList).forEach(div=>{
+      div.addEventListener('click', ()=>{
+        const i=Number(div.getAttribute('data-i'));
+        (items[i]?.action||(()=>{}))();
+        closePalette();
+      });
+    });
+  }
+
+  document.addEventListener('keydown', (e)=>{
+    const mac = navigator.platform.toUpperCase().includes('MAC');
+    const openKey = (mac && e.metaKey && e.key.toLowerCase()==='k') || (!mac && e.ctrlKey && e.key.toLowerCase()==='k');
+    if(openKey){ e.preventDefault(); paletteEl.classList.contains('show')? closePalette(): openPalette(); }
+    if(paletteEl.classList.contains('show')){
+      if(e.key==='Escape'){ e.preventDefault(); closePalette(); }
+      if(e.key==='ArrowDown'){ e.preventDefault(); paletteIndex = (paletteIndex+1) % Math.max(1,paletteItems.length); renderPaletteList(paletteItems); }
+      if(e.key==='ArrowUp'){ e.preventDefault(); paletteIndex = (paletteIndex-1+Math.max(1,paletteItems.length)) % Math.max(1,paletteItems.length); renderPaletteList(paletteItems); }
+      if(e.key==='Enter'){ e.preventDefault(); paletteItems[paletteIndex]?.action?.(); closePalette(); }
+    }
+    if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA')) return;
+    if(e.key==='t'){ e.preventDefault(); openTab('followup', true); }
+    if(e.key==='p'){ e.preventDefault(); openTab('pipeline', true); }
+    if(e.key==='n'){ e.preventDefault(); openTab('companies', true); setTimeout(()=>{ document.querySelector('#companyForm input[name="name"]')?.focus(); },0); }
+    if(e.key==='c'){ e.preventDefault(); openTab('contacts', true); setTimeout(()=>{ document.querySelector('#contactForm input[name="name"]')?.focus(); },0); }
+  });
+
+  $("#modal").addEventListener('click', (e)=>{ if(e.target.id==='modal') closeModal(); });
+  $("#modalClose").addEventListener('click', closeModal);
+
+  /* ======================= Backup JSON (Firestore → fichier) ======================= */
+  async function currentSnapshotJSON(){
+    return JSON.stringify({
+      _exportedAt: new Date().toISOString(),
+      orgId: state.orgId,
+      settings: state.settings,
+      companies: state.companies,
+      contacts: state.contacts,
+      activities: state.activities,
+      sequences: state.sequences
+    }, null, 2);
+  }
+  async function backupJSON(){
+    try{
+      const ts = new Date().toISOString().replace(/[:.]/g,'-');
+      const blob = new Blob([await currentSnapshotJSON()], {type:'application/json'});
+      const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`mini-crm-${state.orgId}-${ts}.json`; a.click();
+      showToast('Export JSON généré');
+    }catch(e){ alert('Erreur export JSON : '+ e.message); console.error(e); }
+  }
+  async function restoreJSON(e){
+    const f = e.target.files[0]; if(!f) return;
+    const txt = await f.text();
+    try{
+      const data = JSON.parse(txt);
+      if(!data || !Array.isArray(data.companies)) throw new Error("Format invalide");
+      if(!confirm("Importer ce JSON dans l’org actuelle ?")) return;
+      const b = writeBatch(db);
+      const orgRef = doc(db, "orgs", state.orgId);
+      // purge data existante
+      const cols = ["companies","contacts","activities","sequences"];
+      for(const col of cols){
+        const snap = await getDocs(collection(orgRef, col));
+        snap.forEach(d=> b.delete(d.ref));
+      }
+      // réinjecte
+      for(const c of (data.companies||[])){ const id = c.id||uid(); const ref=doc(orgRef,"companies",id); b.set(ref,{...c,id,updatedAt:serverTimestamp(),createdAt:serverTimestamp()}); }
+      for(const c of (data.contacts||[])){ const id = c.id||uid(); const ref=doc(orgRef,"contacts",id); b.set(ref,{...c,id,updatedAt:serverTimestamp(),createdAt:serverTimestamp()}); }
+      for(const a of (data.activities||[])){ const id = a.id||uid(); const ref=doc(orgRef,"activities",id); b.set(ref,{...a,id,updatedAt:serverTimestamp(),createdAt:serverTimestamp()}); }
+      for(const s of (data.sequences||[])){ const id = s.id||uid(); const ref=doc(orgRef,"sequences",id); b.set(ref,{...s,id,updatedAt:serverTimestamp(),createdAt:serverTimestamp()}); }
+      b.set(doc(orgRef,"meta","settings"), {...state.settings, ...(data.settings||{})}, {merge:true});
+      await b.commit();
+      showToast("Import terminé");
+    }catch(err){ alert("Fichier JSON invalide"); console.error(err); }
+  }
+  $("#btnBackup").addEventListener("click", backupJSON);
+  $("#fileRestore").addEventListener("change", restoreJSON);
+  $("#btnReset").addEventListener("click", async ()=>{
+    if(!confirm("Supprimer toutes les données de l’org ?")) return;
+    const orgRef = doc(db, "orgs", state.orgId);
+    for(const col of ["companies","contacts","activities","sequences"]){
+      const snap = await getDocs(collection(orgRef, col));
+      const b = writeBatch(db);
+      snap.forEach(d=> b.delete(d.ref));
+      await b.commit();
+    }
+    showToast("Org vidée");
+  });
+
+  /* ======================= CSV utils ======================= */
+  function parseCSV(text){
+    const rows=[]; let i=0, field='', row=[], inQ=false;
+    const pushField=()=>{row.push(field); field='';}; const pushRow=()=>{rows.push(row); row=[];};
+    while(i<text.length){
+      const c=text[i];
+      if(inQ){ if(c==='"' && text[i+1]==='"'){ field+='"'; i++; } else if(c==='"'){ inQ=false; } else { field+=c; } }
+      else{ if(c==='"'){ inQ=true; } else if(c===','){ pushField(); } else if(c==='\n'){ pushField(); pushRow(); } else if(c==='\r'){ } else { field+=c; } }
+      i++;
+    }
+    if(field.length||row.length){ pushField(); pushRow(); }
+    return rows;
+  }
+  const CSV_NEEDS_QUOTE = new RegExp('[",\\n]');
+  function escapeCSV(v){ if(v==null) return ''; const s=String(v); return CSV_NEEDS_QUOTE.test(s)? '"'+s.replaceAll('"','""')+'"' : s; }
+  function toCSV(kind){
+    if(kind==='companies'){
+      const head=['name','nameAr','website','linkedin','sector','country','city','phone','emails','address','owner','priority','status','nextDate','nextNote','tags','notes'];
+      const rows=state.companies.map(c=>head.map(h=>escapeCSV(c[h])));
+      return head.join(',')+'\n'+rows.map(r=>r.join(',')).join('\n');
+    }
+    if(kind==='contacts'){
+      const head=['company','name','title','dept','linkedin','email','phone','location','languages','relation','nextDate','preferred','notes'];
+      const rows=state.contacts.map(c=>[
+        escapeCSV(state.companies.find(x=>x.id===c.companyId)?.name||''), escapeCSV(c.name),escapeCSV(c.title),escapeCSV(c.dept),
+        escapeCSV(c.linkedin),escapeCSV(c.email),escapeCSV(c.phone),escapeCSV(c.location),escapeCSV(c.languages),
+        escapeCSV(c.relation),escapeCSV(c.nextDate),escapeCSV(c.preferred),escapeCSV(c.notes)
+      ]);
+      return head.join(',')+'\n'+rows.map(r=>r.join(',')).join('\n');
+    }
+    if(kind==='activities'){
+      const head=['date','company','contact','type','summary','result','nextDate','nextDetail','owner'];
+      const rows=state.activities.map(a=>[
+        escapeCSV(a.date),
+        escapeCSV(state.companies.find(x=>x.id===a.companyId)?.name||''),
+        escapeCSV(state.contacts.find(x=>x.id===a.contactId)?.name||''),
+        escapeCSV(a.type),escapeCSV(a.summary),escapeCSV(a.result),escapeCSV(a.nextDate),escapeCSV(a.nextDetail),escapeCSV(a.owner)
+      ]);
+      return head.join(',')+'\n'+rows.map(r=>r.join(',')).join('\n');
+    }
+    if(kind==='sequences'){
+      const head=['name','step','wait','channel','template'];
+      const rows=state.sequences.map(s=>[escapeCSV(s.name),s.step,s.wait,escapeCSV(s.channel),escapeCSV(s.template)]);
+      return head.join(',')+'\n'+rows.map(r=>r.join(',')).join('\n');
+    }
+    return '';
+  }
+  function exportCSV(kind){ const csv=toCSV(kind); const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`${kind}.csv`; a.click(); showToast(`Export ${kind} prêt`); }
+  function exportTemplate(kind){ const csv=toCSV(kind).split('\n')[0]+'\n'; const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`template-${kind}.csv`; a.click(); showToast('Template CSV téléchargé'); }
+
+  /* ======================= Vues (rendu) ======================= */
+  function computeRecommendations(){ return state.companies.slice().filter(c=>!c.nextDate || new Date(c.nextDate)<new Date()).map(c=>({c, sc: scoreCompany(c).score})).sort((a,b)=>b.sc-a.sc); }
+  function calcDue(){
+    const t=new Date(); t.setHours(0,0,0,0);
+    let today=0, overdue=0;
+    state.companies.forEach(c=>{ if(!c.nextDate) return; const d=new Date(c.nextDate); d.setHours(0,0,0,0); if(d<t) overdue++; else if(d.getTime()===t.getTime()) today++; });
+    state.contacts.forEach(c=>{ if(!c.nextDate) return; const d=new Date(c.nextDate); d.setHours(0,0,0,0); if(d<t) overdue++; else if(d.getTime()===t.getTime()) today++; });
+    return {today, overdue};
+  }
+  function isOverdue(d){ const x=new Date(d), t=new Date(); x.setHours(0,0,0,0); t.setHours(0,0,0,0); return x<t; }
+  function isToday(d){ const x=new Date(d), t=new Date(); x.setHours(0,0,0,0); t.setHours(0,0,0,0); return x.getTime()===t.getTime(); }
+
+  const views={
+    dashboard(){
+      const w=document.createElement('div');
+      const dueCounts = calcDue();
+      const recomm = computeRecommendations().slice(0,6);
+      w.innerHTML=`
+      <div class="grid">
+        <div class="card">
+          <div class="head"><h2>Vue d'ensemble</h2><div class="muted small">Org: ${state.orgId}</div></div>
+          <div class="body">
+            <div class="kpi">
+              <div class="item"><div class="muted">Entreprises</div><div class="val">${state.companies.length}</div></div>
+              <div class="item"><div class="muted">Contacts</div><div class="val">${state.contacts.length}</div></div>
+              <div class="item"><div class="muted">À faire aujourd'hui</div><div class="val">${dueCounts.today}</div></div>
+              <div class="item"><div class="muted">En retard</div><div class="val">${dueCounts.overdue}</div></div>
+            </div>
+            <div class="space"></div>
+            <h3 class="muted">Recommandations</h3>
+            <div id="reco"></div>
+            <div class="space"></div>
+            <h3 class="muted">Actions à venir</h3>
+            <div id="dueList"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="head"><h2>Conseils rapides</h2></div>
+          <div class="body small">
+            <ul>
+              <li>Définis <b>une prochaine action</b> par compte.</li>
+              <li>Actions : J+2 / J+7 / J+30.</li>
+              <li>Export JSON régulièrement.</li>
+              <li><b>Ctrl/Cmd-K</b> palette.</li>
+            </ul>
+          </div>
+        </div>
+      </div>`;
+      setTimeout(()=>{ renderDue($('#dueList',w)); renderReco($('#reco',w), recomm); },0);
+      return w;
+    },
+    followup(){
+      const w=document.createElement('div');
+      const all = collectFollowItems();
+      const overdue = all.filter(x=>isOverdue(x.date));
+      const today   = all.filter(x=>isToday(x.date));
+      const next    = all.filter(x=>!isOverdue(x.date) && !isToday(x.date));
+      w.innerHTML=`
+      <div class="card">
+        <div class="head">
+          <h2>Suivi — Priorités</h2>
+          <div class="right small muted">
+            <span>${overdue.length} en retard</span> ·
+            <span>${today.length} aujourd'hui</span> ·
+            <span>${next.length} à venir</span>
+          </div>
+        </div>
+        <div class="body">
+          ${renderFollowTable('🔥 En retard', overdue)}
+          <div class="space"></div>
+          ${renderFollowTable('🟡 Aujourd\'hui', today)}
+          <div class="space"></div>
+          ${renderFollowTable('🟦 À venir', next)}
+        </div>
+      </div>`;
+      return w;
+    },
+    pipeline(){
+      const w=document.createElement('div');
+      const statuses=['Prospect','Discovery','Qualified','Proposal','Won','Lost'];
+      const counts = Object.fromEntries(statuses.map(s=>[s, state.companies.filter(c=>c.status===s).length]));
+      w.innerHTML=`
+      <div class="card">
+        <div class="head"><h2>Pipeline</h2><div class="muted small">Glisser-déposer pour changer le statut</div></div>
+        <div class="body">
+          <div class="kanban" id="kanban">
+            ${statuses.map(s=>`<div class='col' data-status='${s}'>
+              <div class='col-head'><div><b>${s}</b></div><div class='muted small'>${counts[s]}</div></div>
+              <div class='col-body'>${state.companies.filter(c=>c.status===s).map(cardCompany).join('') || `<div class='drop-hint muted'>Déposez des comptes ici</div>`}</div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+      const kb = w.querySelector('#kanban');
+      kb.querySelectorAll('.kb-card').forEach(card=>{
+        card.addEventListener('dragstart', (ev)=>{ ev.dataTransfer.setData('text/plain', card.dataset.id); });
+      });
+      kb.querySelectorAll('.col').forEach(col=>{
+        col.addEventListener('dragover', (ev)=>ev.preventDefault());
+        col.addEventListener('drop', async (ev)=>{
+          ev.preventDefault();
+          const id=ev.dataTransfer.getData('text/plain'); const c=state.companies.find(x=>x.id===id); if(!c) return;
+          await fsUpdate("companies", id, {status: col.dataset.status});
+          showToast("Statut mis à jour");
+        });
+      });
+      return w;
+    },
+    companies(){
+      const w=document.createElement('div');
+      w.innerHTML=`
+      <div class="card">
+        <div class="head">
+          <h2>Entreprises</h2>
+          <div class="right">
+            <div class="search"><input id="q" placeholder="Rechercher…"/><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/></svg></div>
+            <input id="importCompaniesFile" type="file" accept=".csv" style="display:none">
+            <button id="btnImportCompanies" class="btn">Import CSV</button>
+            <button id="btnTemplateCompanies" class="btn">Template CSV</button>
+            <button id="btnExportCompanies" class="btn">Export CSV</button>
+          </div>
+        </div>
+        <div class="body">
+          <div id="chipsTags"></div>
+          <div id="chipsStatus"></div>
+          <div id="chipsPriority"></div>
+          ${companyForm()}
+          <div class="space"></div>
+          <div id="table"></div>
+        </div>
+      </div>`;
+      const q=$('#q',w);
+      const tagsActive=new Set(), statusActive=new Set(), priorityActive=new Set();
+      const rerenderTable=()=> renderCompanies($('#table',w), q.value.trim(), {tags:tagsActive,status:statusActive,priority:priorityActive});
+      renderChipsBar({container:$('#chipsTags',w), label:'Tags', items:deriveCompanyTags(), active:tagsActive, onToggle:rerenderTable});
+      renderChipsBar({container:$('#chipsStatus',w), label:'Statuts', items:['Prospect','Discovery','Qualified','Proposal','Won','Lost'], active:statusActive, onToggle:rerenderTable});
+      renderChipsBar({container:$('#chipsPriority',w), label:'Priorités', items:['Haute','Moyenne','Basse'], active:priorityActive, onToggle:rerenderTable});
+      q.addEventListener('input', rerenderTable); setTimeout(rerenderTable,0);
+      $('#btnImportCompanies',w).addEventListener('click', ()=> $('#importCompaniesFile',w).click());
+      $('#importCompaniesFile',w).addEventListener('change', importCompaniesCSV);
+      $('#btnTemplateCompanies',w).addEventListener('click', ()=> exportTemplate('companies'));
+      $('#btnExportCompanies',w).addEventListener('click', ()=> exportCSV('companies'));
+      return w;
+    },
+    contacts(){
+      const w=document.createElement('div');
+      w.innerHTML=`
+      <div class="card">
+        <div class="head">
+          <h2>Contacts</h2>
+          <div class="right">
+            <div class="search"><input id="q" placeholder="Rechercher…"/><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/></svg></div>
+            <input id="importContactsFile" type="file" accept=".csv" style="display:none">
+            <button id="btnImportContacts" class="btn">Import CSV</button>
+            <button id="btnTemplateContacts" class="btn">Template CSV</button>
+            <button id="btnExportContacts" class="btn">Export CSV</button>
+          </div>
+        </div>
+        <div class="body">
+          <div id="chipsRelation"></div>
+          <div id="chipsHas"></div>
+          ${contactForm()}
+          <div class="space"></div>
+          <div id="table"></div>
+        </div>
+      </div>`;
+      const q=$('#q',w); const relationActive=new Set(); const hasActive=new Set();
+      const rerenderTable=()=> renderContacts($('#table',w), q.value.trim(), {relation:relationActive, has:hasActive});
+      renderChipsBar({container:$('#chipsRelation',w), label:'Relation', items:['À contacter','Contacté','Meeting','Pas de réponse'], active:relationActive, onToggle:rerenderTable});
+      renderChipsBar({container:$('#chipsHas',w), label:'Possède', items:['LinkedIn','Email'], active:hasActive, onToggle:rerenderTable});
+      q.addEventListener('input', rerenderTable); setTimeout(rerenderTable,0);
+      $('#btnImportContacts',w).addEventListener('click', ()=> $('#importContactsFile',w).click());
+      $('#importContactsFile',w).addEventListener('change', importContactsCSV);
+      $('#btnTemplateContacts',w).addEventListener('click', ()=> exportTemplate('contacts'));
+      $('#btnExportContacts',w).addEventListener('click', ()=> exportCSV('contacts'));
+      return w;
+    },
+    calendar(){
+      const w=document.createElement('div');
+      const today = new Date(); let currentYear=today.getFullYear(), currentMonth=today.getMonth(); let selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+      function tasksByDateMap(){
+        const map = new Map();
+        const add=(date,item)=>{ if(!date) return; const key=fmtDate(date); if(!key) return; if(!map.has(key)) map.set(key,[]); map.get(key).push(item); };
+        state.companies.forEach(c=> add(c.nextDate, {kind:'company',id:c.id,who:c.name,company:c.name,note:c.nextNote||''}));
+        state.contacts.forEach(k=>{ if(k.nextDate){ const co=state.companies.find(x=>x.id===k.companyId); add(k.nextDate,{kind:'contact',id:k.id,who:k.name,company:co?.name||'—',note:k.notes||''}); }});
+        return map;
+      }
+      function renderRightPanel(container, key, map){
+        const list = map.get(key)||[];
+        container.innerHTML = `
+          <div class="cal-right">
+            <div class="flex" style="justify-content:space-between;align-items:center">
+              <b>Le ${key||'—'}</b>
+              <span class="muted small">${list.length} action(s)</span>
+            </div>
+            <div class="space"></div>
+            ${list.length? list.map(x=>`
+              <div class="kb-card" style="margin-bottom:8px">
+                <div><b>${x.who}</b> <span class="small muted">(${x.kind==='company'?'Entreprise':'Contact'})</span></div>
+                <div class="small muted">${x.company||''}</div>
+                <div class="small">${x.note||''}</div>
+                <div class="right" style="margin-top:6px">
+                  ${x.kind==='company'
+                    ? `<button class="btn" data-action="qp-company" data-id="${x.id}" data-days="2" data-note="Suivi rapide">J+2</button>
+                       <button class="btn" data-action="qp-company" data-id="${x.id}" data-days="7" data-note="Suivi">J+7</button>`
+                    : `<button class="btn" data-action="qp-contact" data-id="${x.id}" data-days="2" data-note="Suivi rapide">J+2</button>
+                       <button class="btn" data-action="qp-contact" data-id="${x.id}" data-days="7" data-note="Suivi">J+7</button>`}
+                  <button class="btn danger" data-action="mark-done" data-kind="${x.kind}" data-id="${x.id}">Terminer</button>
+                </div>
+              </div>`).join('') : `<div class="muted small">Aucune action ce jour.</div>`}
+          </div>`;
+      }
+      function isSameDate(a,b){ const x=new Date(a), y=new Date(b); x.setHours(0,0,0,0); y.setHours(0,0,0,0); return x.getTime()===y.getTime(); }
+
+      function renderCalendar(){
+        const container = document.createElement('div');
+        container.className = 'card';
+        container.innerHTML = `
+          <div class="head"><h2>Calendrier</h2><div class="muted small">Prochaines actions</div></div>
+          <div class="body">
+            <div class="cal-wrap">
+              <div>
+                <div class="cal-head">
+                  <div class="toolbar">
+                    <button class="btn" id="prevM">◀</button>
+                    <button class="btn" id="todayBtn">Aujourd'hui</button>
+                    <button class="btn" id="nextM">▶</button>
+                  </div>
+                  <b>${monthNameFR(currentMonth)} ${currentYear}</b>
+                </div>
+                <div class="cal-grid" id="grid"></div>
+              </div>
+              <div id="side"></div>
+            </div>
+          </div>`;
+        const grid = $('#grid', container), side = $('#side', container), map = tasksByDateMap();
+
+        const heads=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']; grid.innerHTML=heads.map(h=>`<div class="muted small" style="text-align:center">${h}</div>`).join('');
+
+        const first = new Date(currentYear, currentMonth, 1);
+        const startDay = (first.getDay()+6)%7;
+        const daysInMonth = new Date(currentYear, currentMonth+1, 0).getDate();
+
+        for(let i=0;i<startDay;i++){ grid.appendChild(document.createElement('div')); }
+        for(let d=1; d<=daysInMonth; d++){
+          const cell = document.createElement('div'); const key = fmtDate(new Date(currentYear,currentMonth,d)); const items = map.get(key)||[];
+          cell.className='cal-cell'; if(isSameDate(new Date(), new Date(currentYear,currentMonth,d))) cell.classList.add('today');
+          cell.innerHTML = `<div class="cal-day">${d}</div><div class="small">${items.slice(0,3).map(it=>`<span class="dot ${isOverdue(key)?'overdue':''}"></span>${it.who}<br>`).join('')}${items.length>3? `<span class="muted small">+${items.length-3} autres…</span>`:''}</div>`;
+          cell.addEventListener('click', ()=>{ selectedDate = new Date(currentYear,currentMonth,d); renderRightPanel(side, key, map); });
+          grid.appendChild(cell);
+        }
+        renderRightPanel(side, fmtDate(selectedDate), map);
+        $('#prevM',container).addEventListener('click', ()=>{ if(--currentMonth<0){currentMonth=11;currentYear--;} rerender(); });
+        $('#nextM',container).addEventListener('click', ()=>{ if(++currentMonth>11){currentMonth=0;currentYear++;} rerender(); });
+        $('#todayBtn',container).addEventListener('click', ()=>{ const t=new Date(); currentYear=t.getFullYear(); currentMonth=t.getMonth(); selectedDate=t; rerender(); });
+        return container;
+      }
+      function rerender(){ w.innerHTML=''; w.appendChild(renderCalendar()); }
+      rerender(); return w;
+    },
+    activities(){
+      const w=document.createElement('div');
+      w.innerHTML=`
+      <div class="card">
+        <div class="head"><h2>Activités</h2><div class="right">
+          <input id="importActivitiesFile" type="file" accept=".csv" style="display:none">
+          <button id="btnImportActivities" class="btn">Import CSV</button>
+          <button id="btnTemplateActivities" class="btn">Template CSV</button>
+          <button id="btnExportActivities" class="btn">Export CSV</button></div></div>
+        <div class="body">
+          ${activityForm()}
+          <div class="space"></div>
+          <div id="table"></div>
+        </div>
+      </div>`;
+      setTimeout(()=>renderActivities($('#table',w)),0);
+      $('#btnImportActivities',w).addEventListener('click', ()=> $('#importActivitiesFile',w).click());
+      $('#importActivitiesFile',w).addEventListener('change', importActivitiesCSV);
+      $('#btnTemplateActivities',w).addEventListener('click', ()=> exportTemplate('activities'));
+      $('#btnExportActivities',w).addEventListener('click', ()=> exportCSV('activities'));
+      return w;
+    },
+    sequences(){
+      const w=document.createElement('div');
+      w.innerHTML=`
+      <div class="card">
+        <div class="head"><h2>Séquences & Modèles</h2><div class="right"><button id="btnExportSeq" class="btn">Export CSV</button></div></div>
+        <div class="body">
+          ${sequenceForm()}
+          <div class="space"></div>
+          <div id="table"></div>
+        </div>
+      </div>`;
+      setTimeout(()=>renderSequences($('#table',w)),0);
+      $('#btnExportSeq',w).addEventListener('click', ()=> exportCSV('sequences'));
+      return w;
+    },
+    settings(){
+      const w=document.createElement('div');
+      const currentWeights = JSON.stringify(getWeights(), null, 2);
+      w.innerHTML=`
+      <div class="card">
+        <div class="head"><h2>Paramètres</h2></div>
+        <div class="body">
+          <div class="row">
+            <div class="col-6"><label>Propriétaire (par défaut)</label><input id="owner" placeholder="Votre nom" /></div>
+            <div class="col-6"><label>Fuseau horaire (affichage)</label><input id="tz" value="${Intl.DateTimeFormat().resolvedOptions().timeZone}" /></div>
+            <div class="col-12">
+              <label>Notifications (locales)</label>
+              <div class="toolbar"><button id="btnNotif" class="btn">Activer</button><span class="help">Alerte pour les tâches du jour.</span></div>
+            </div>
+          </div>
+          <div class="space"></div>
+          <div class="row">
+            <div class="col-12">
+              <label>Poids de scoring (JSON)</label>
+              <textarea id="weightsJSON" spellcheck="false">${currentWeights}</textarea>
+              <div class="help">Laisse vide pour revenir aux valeurs par défaut.</div>
+              <div class="space"></div>
+              <div class="toolbar">
+                <button id="btnResetWeights" class="btn">Réinitialiser poids</button>
+                <button id="btnSaveSettings" class="btn primary">Enregistrer</button>
+              </div>
+            </div>
+          </div>
+          <div class="space"></div>
+          <button id="btnRunTests" class="btn">Exécuter les tests ✅</button>
+          <span class="help">Résultats en console + résumé à l'écran.</span>
+        </div>
+      </div>`;
+      const s = state.settings||{};
+      $('#owner',w).value=s.owner||'';
+      $('#tz',w).value=s.tz||Intl.DateTimeFormat().resolvedOptions().timeZone;
+      $('#btnNotif',w).addEventListener('click', enableNotifications);
+      $('#btnResetWeights',w).addEventListener('click', ()=>{ fsSaveSettings({scoreWeights:null}); showToast('Poids remis par défaut'); rerender(); });
+      $('#btnSaveSettings',w).addEventListener('click', ()=>{
+        const owner = $('#owner',w).value.trim();
+        const tz = $('#tz',w).value.trim();
+        const raw = $('#weightsJSON',w).value;
+        let weights = null;
+        if(raw){ try{ weights = JSON.parse(raw); }catch(e){ alert('JSON invalide'); return; } }
+        fsSaveSettings({ owner, tz, scoreWeights: weights });
+        showToast('Paramètres enregistrés');
+      });
+      $('#btnRunTests',w).addEventListener('click', runTests);
+      return w;
+    }
+  };
+
+  function renderDue(el){
+    const items=[]; state.companies.forEach(c=>{ if(c.nextDate) items.push({type:'Entreprise', name:c.name, date:c.nextDate, note:c.nextNote}); });
+    state.contacts.forEach(c=>{ if(c.nextDate) items.push({type:'Contact', name:c.name, date:c.nextDate, note:c.notes}); });
+    items.sort((a,b)=>new Date(a.date)-new Date(b.date));
+    el.innerHTML = items.length
+      ? `<table><thead><tr><th>Type</th><th>Nom</th><th>Échéance<span class='arrow'>⇅</span></th><th>Note</th></tr></thead><tbody>${items.map(x=>`<tr><td>${x.type}</td><td>${x.name}</td><td><span class="pill ${dueClass(x.date)}">${fmtDate(x.date)}</span></td><td>${x.note||''}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="muted">Aucune action planifiée.</div>';
+  }
+  function renderReco(el, items){
+    if(items.length===0){ el.innerHTML='<div class="muted">Aucune recommandation — ajoute des comptes.</div>'; return; }
+    el.innerHTML = `<table><thead><tr><th>Entreprise</th><th>Score</th><th>Suggestion</th><th>Actions rapides</th></tr></thead><tbody>${items.map(({c,sc})=>`<tr><td><b>${c.name}</b><div class='small muted'>${c.city||''} ${c.country? '· '+c.country:''}</div></td><td style='min-width:160px'>${scoreBadge(c)}</td><td class='small'>${nextActionSuggestion(c)}</td><td class='right'><button class='btn' data-action="qp-company" data-id="${c.id}" data-days="2" data-note="Suivi rapide">J+2</button><button class='btn' data-action="qp-company" data-id="${c.id}" data-days="7" data-note="Suivi">J+7</button><button class='btn' data-action="qp-company" data-id="${c.id}" data-days="30" data-note="Relance">J+30</button></td></tr>`).join('')}</tbody></table>`;
+  }
+  function collectFollowItems(){
+    const items=[];
+    state.companies.forEach(c=>{ if(c.nextDate) items.push({kind:'company', id:c.id, who:c.name, company:c.name, date:c.nextDate, note:c.nextNote||''}); });
+    state.contacts.forEach(k=>{ if(k.nextDate){ const co=state.companies.find(x=>x.id===k.companyId); items.push({kind:'contact', id:k.id, who:k.name, company:co?.name||'—', date:k.nextDate, note:k.notes||''}); }});
+    return items.sort((a,b)=> new Date(a.date)-new Date(b.date));
+  }
+  function renderFollowTable(title, arr){
+    if(arr.length===0) return `<div class="muted small">${title}: rien à afficher</div>`;
+    return `
+      <h3 class="muted" style="margin:8px 0 6px">${title}</h3>
+      <table>
+        <thead><tr><th>Qui</th><th>Entreprise</th><th>Échéance</th><th>Note</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${arr.map(x=>`<tr>
+            <td><b>${x.who}</b><div class="small muted">${x.kind==='company'?'Entreprise':'Contact'}</div></td>
+            <td>${x.company||'—'}</td>
+            <td><span class="pill ${dueClass(x.date)}">${fmtDate(x.date)}</span></td>
+            <td class="small">${x.note||''}</td>
+            <td class="right">
+              <button class="btn" data-action="mark-done" data-kind="${x.kind}" data-id="${x.id}">Terminer</button>
+              ${x.kind==='company'
+                ? `<button class="btn" data-action="qp-company" data-id="${x.id}" data-days="2" data-note="Suivi rapide">J+2</button>
+                   <button class="btn" data-action="qp-company" data-id="${x.id}" data-days="7" data-note="Suivi">J+7</button>
+                   <button class="btn" data-action="qp-company" data-id="${x.id}" data-days="30" data-note="Relance">J+30</button>`
+                : `<button class="btn" data-action="qp-contact" data-id="${x.id}" data-days="2" data-note="Suivi rapide">J+2</button>
+                   <button class="btn" data-action="qp-contact" data-id="${x.id}" data-days="7" data-note="Suivi">J+7</button>
+                   <button class="btn" data-action="qp-contact" data-id="${x.id}" data-days="30" data-note="Relance">J+30</button>`}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+  function monthNameFR(m){ return ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'][m]; }
+
+  /* ======================= Forms + CRUD (écrit Firestore) ======================= */
+  function deriveCompanyTags(){
+    const set=new Set(); state.companies.forEach(c=> (c.tags||'').split(',').map(t=>t.trim()).filter(Boolean).forEach(t=>set.add(t)));
+    return Array.from(set).sort((a,b)=>a.localeCompare(b));
+  }
+  function renderChipsBar({container, label, items, active, single=false, onToggle}){
+    container.innerHTML = `<div class="chips"><span class="chip ${active.size===0?'active':''}" data-k="__ALL__">${label}: Tous</span>${items.map(v=>`<span class="chip ${active.has(v)?'active':''}" data-k="${v}">${v}</span>`).join('')}</div>`;
+    $$('.chip', container).forEach(ch=>{
+      ch.addEventListener('click', ()=>{
+        const k=ch.getAttribute('data-k');
+        if(k==='__ALL__'){ active.clear(); }
+        else{ if(single){ active.clear(); active.add(k); } else { active.has(k)? active.delete(k) : active.add(k); } }
+        onToggle();
+      });
+    });
+  }
+
+  function companyForm(edit){
+    const c = edit || {id:null,name:'',nameAr:'',website:'',linkedin:'',sector:'',country:'',city:'',phone:'',emails:'',address:'',owner:state.settings?.owner||'',priority:'Moyenne',status:'Prospect',nextDate:'',nextNote:'',notes:'',tags:''};
+    return `
+    <form id="companyForm">
+      <input type="hidden" name="id" value="${c.id||''}">
+      <div class="row">
+        <div class="col-6"><label>Nom</label><input name="name" required value="${c.name}"></div>
+        <div class="col-6"><label>Nom (arabe)</label><input name="nameAr" value="${c.nameAr}"></div>
+        <div class="col-6"><label>Site</label><input name="website" value="${c.website}"></div>
+        <div class="col-6"><label>LinkedIn</label><input name="linkedin" value="${c.linkedin}"></div>
+        <div class="col-4"><label>Secteur</label><input name="sector" value="${c.sector}"></div>
+        <div class="col-4"><label>Pays</label><input name="country" value="${c.country}"></div>
+        <div class="col-4"><label>Ville</label><input name="city" value="${c.city}"></div>
+        <div class="col-6"><label>Téléphone</label><input name="phone" value="${c.phone}"></div>
+        <div class="col-6"><label>E-mails</label><input name="emails" value="${c.emails}"></div>
+        <div class="col-12"><label>Adresse</label><input name="address" value="${c.address}"></div>
+        <div class="col-4"><label>Propriétaire</label><input name="owner" value="${c.owner||''}"></div>
+        <div class="col-4"><label>Priorité</label>
+          <select name="priority"><option ${c.priority==='Haute'?'selected':''}>Haute</option><option ${c.priority==='Moyenne'?'selected':''}>Moyenne</option><option ${c.priority==='Basse'?'selected':''}>Basse</option></select>
+        </div>
+        <div class="col-4"><label>Statut</label>
+          <select name="status"><option ${c.status==='Prospect'?'selected':''}>Prospect</option><option ${c.status==='Discovery'?'selected':''}>Discovery</option><option ${c.status==='Qualified'?'selected':''}>Qualified</option><option ${c.status==='Proposal'?'selected':''}>Proposal</option><option ${c.status==='Won'?'selected':''}>Won</option><option ${c.status==='Lost'?'selected':''}>Lost</option></select>
+        </div>
+        <div class="col-4"><label>Prochaine action (date)</label><input type="date" name="nextDate" value="${fmtDate(c.nextDate)}"></div>
+        <div class="col-8"><label>Prochaine action (détail)</label><input name="nextNote" value="${c.nextNote||''}"></div>
+        <div class="col-12"><label>Tags (séparés par des virgules)</label><input name="tags" placeholder="IR,KSA,Listed" value="${c.tags||''}"></div>
+        <div class="col-12"><label>Notes</label><textarea name="notes">${c.notes||''}</textarea></div>
+      </div>
+      <div class="space"></div>
+      <div class="toolbar">
+        <button class="btn primary" type="submit">${c.id? 'Mettre à jour':'Ajouter l\'entreprise'}</button>
+        ${c.id? `<button class="btn" type="button" data-action="cancel-edit" data-tab="companies">Annuler</button>`:''}
+      </div>
+    </form>`;
+  }
+  function saveCompany(e){
+    e.preventDefault();
+    const f=new FormData(e.target);
+    const id=f.get('id')||uid();
+    const rec={ id,
+      name:f.get('name').trim(), nameAr:f.get('nameAr').trim(), website:f.get('website').trim(), linkedin:f.get('linkedin').trim(),
+      sector:f.get('sector').trim(), country:f.get('country').trim(), city:f.get('city').trim(), phone:f.get('phone').trim(),
+      emails:f.get('emails').trim(), address:f.get('address').trim(), owner:f.get('owner').trim(), priority:f.get('priority'), status:f.get('status'),
+      nextDate:f.get('nextDate'), nextNote:f.get('nextNote').trim(), notes:f.get('notes').trim(), tags:f.get('tags').trim()
+    };
+    const idx = state.companies.findIndex(x=>x.id===id);
+    if(idx>=0) fsUpdate("companies", id, rec);
+    else fsAdd("companies", rec);
+    showToast('Entreprise enregistrée');
+    openTab('companies', false);
+  }
+  function renderCompanies(el, q, filters){
+    const {tags,status,priority} = filters||{tags:new Set(),status:new Set(),priority:new Set()};
+    let data = state.companies.slice();
+    if(q){ const qm=q.toLowerCase(); data=data.filter(c=> JSON.stringify(c).toLowerCase().includes(qm)); }
+    if(tags?.size){ data=data.filter(c=>{ const set=new Set((c.tags||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean)); return Array.from(tags).some(t=> set.has(t.toLowerCase())); }); }
+    if(status?.size){ data=data.filter(c=> status.has(c.status)); }
+    if(priority?.size){ data=data.filter(c=> priority.has(c.priority)); }
+    el.innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Nom</th>
+          <th>Score</th>
+          <th>Statut</th>
+          <th>Priorité</th>
+          <th>Site</th><th>LinkedIn</th>
+          <th>Téléphone</th>
+          <th>Emails</th>
+          <th>Prochaine action</th>
+          <th>Tags</th><th></th>
+        </tr></thead>
+        <tbody>
+          ${data.map(c=>`<tr>
+            <td><b>${c.name}</b><div class="muted small">${c.city||''} ${c.country? '· '+c.country:''}</div></td>
+            <td style="min-width:160px">${scoreBadge(c)}</td>
+            <td>${statusPill(c.status)}</td>
+            <td>${c.priority}</td>
+            <td>${c.website? `<a class='link' href='${c.website}' target='_blank'>site</a>`:''}</td>
+            <td>${c.linkedin? `<a class='link' href='${c.linkedin}' target='_blank'>linkedin</a>`:`<a class='link' href='${linkLinkedInCompany(c.name)}' target='_blank'>chercher</a>`}</td>
+            <td>${c.phone||''}</td>
+            <td class="small">${c.emails||''}</td>
+            <td><span class="pill ${dueClass(c.nextDate)}">${fmtDate(c.nextDate)||'—'}</span><div class="small muted">${c.nextNote||''}</div></td>
+            <td>${(c.tags||'').split(',').filter(Boolean).map(t=>`<span class='tag'>${t.trim()}</span>`).join('')}</td>
+            <td class="right">
+              <button class="btn" data-action="view-company" data-id="${c.id}">Voir</button>
+              <button class="btn" data-action="edit-company" data-id="${c.id}">Éditer</button>
+              <button class="btn" data-action="qp-company" data-id="${c.id}" data-days="2" data-note="Suivi rapide">J+2</button>
+              <button class="btn danger" data-action="del-company" data-id="${c.id}">Supprimer</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+  function viewCompany(id){
+    const c=state.companies.find(x=>x.id===id); if(!c) return;
+    const related = state.contacts.filter(k=>k.companyId===id);
+    openModal(`
+    <div class='row'>
+      <div class='col-12'><h3 style='margin:0 0 6px'>${c.name}</h3><div class='muted small'>${c.city||''} ${c.country? '· '+c.country:''}</div></div>
+      <div class='col-6'><label>Site</label><div>${c.website? `<a class='link' href='${c.website}' target='_blank'>${c.website}</a>`:'—'}</div></div>
+      <div class='col-6'><label>LinkedIn</label><div>${c.linkedin? `<a class='link' href='${c.linkedin}' target='_blank'>${c.linkedin}</a>`:`<a class='link' href='${linkLinkedInCompany(c.name)}' target='_blank'>Rechercher sur LinkedIn</a>`}</div></div>
+      <div class='col-6'><label>Téléphone</label><div>${c.phone||'—'}</div></div>
+      <div class='col-6'><label>Emails</label><div class='small'>${c.emails||'—'}</div></div>
+      <div class='col-12'><label>Adresse</label><div class='small'>${c.address||'—'}</div></div>
+      <div class='col-12'><label>Notes</label><div class='small'>${c.notes||'—'}</div></div>
+      <div class='col-12'><label>Contacts</label>
+        <div>${related.length? related.map(p=>`<div style='margin:6px 0'><b>${p.name}</b> — ${p.title||''} · ${p.email||''} · ${p.phone||''} ${p.linkedin? ` · <a class='link' href='${p.linkedin}' target='_blank'>LinkedIn</a>`:` · <a class='link' href='${linkLinkedInPeople(p.name,c.name)}' target='_blank'>Chercher LI</a>`}</div>`).join('') : '<div class="muted small">Aucun contact</div>'}</div>
+      </div>
+    </div>`,'Détail entreprise');
+  }
+  function editCompany(id){ const c=state.companies.find(x=>x.id===id); const b=$('#view .body'); b.innerHTML = companyForm(c) + b.innerHTML.split('</form>')[1]; }
+  async function delCompany(id){
+    if(!confirm('Supprimer cette entreprise ?')) return;
+    // supprime aussi les contacts liés
+    const contacts = state.contacts.filter(x=>x.companyId===id);
+    const b = writeBatch(db);
+    contacts.forEach(ct=> b.delete(doc(db, ...orgPath("contacts", ct.id))));
+    b.delete(doc(db, ...orgPath("companies", id)));
+    await b.commit();
+    showToast("Entreprise supprimée");
+  }
+  function cancelEdit(tab){ openTab(tab, false); }
+
+  function contactForm(edit){
+    const c = edit || {id:null, companyId: state.companies[0]?.id||'', name:'', title:'', dept:'', linkedin:'', email:'' , phone:'', location:'', languages:'', relation:'À contacter', nextDate:'', preferred:'LinkedIn', notes:''};
+    return `
+    <form id="contactForm">
+      <input type="hidden" name="id" value="${c.id||''}">
+      <div class="row">
+        <div class="col-6"><label>Entreprise</label>
+          <select name="companyId" required>
+            ${state.companies.map(co=>`<option value="${co.id}" ${co.id===c.companyId?'selected':''}>${co.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="col-6"><label>Nom</label><input name="name" required value="${c.name}"></div>
+        <div class="col-4"><label>Titre</label><input name="title" value="${c.title}"></div>
+        <div class="col-4"><label>Département</label><input name="dept" value="${c.dept}"></div>
+        <div class="col-4"><label>LinkedIn</label><input name="linkedin" value="${c.linkedin}"></div>
+        <div class="col-6"><label>Email</label><input name="email" value="${c.email}"></div>
+        <div class="col-6"><label>Téléphone</label><input name="phone" value="${c.phone}"></div>
+        <div class="col-4"><label>Localisation</label><input name="location" value="${c.location}"></div>
+        <div class="col-4"><label>Langues</label><input name="languages" value="${c.languages}"></div>
+        <div class="col-4"><label>Statut relation</label>
+          <select name="relation"><option ${c.relation==='À contacter'?'selected':''}>À contacter</option><option ${c.relation==='Contacté'?'selected':''}>Contacté</option><option ${c.relation==='Meeting'?'selected':''}>Meeting</option><option ${c.relation==='Pas de réponse'?'selected':''}>Pas de réponse</option></select>
+        </div>
+        <div class="col-4"><label>Prochain contact (date)</label><input type="date" name="nextDate" value="${fmtDate(c.nextDate)}"></div>
+        <div class="col-8"><label>Canal préféré</label><input name="preferred" value="${c.preferred||''}"></div>
+        <div class="col-12"><label>Notes</label><textarea name="notes">${c.notes||''}</textarea></div>
+      </div>
+      <div class="space"></div>
+      <div class="toolbar">
+        <button class="btn primary" type="submit">${c.id? 'Mettre à jour':'Ajouter le contact'}</button>
+        ${c.id? `<button class="btn" type="button" data-action="cancel-edit" data-tab="contacts">Annuler</button>`:''}
+      </div>
+    </form>`;
+  }
+  function saveContact(e){
+    e.preventDefault();
+    const f=new FormData(e.target);
+    const id=f.get('id')||uid();
+    const rec={ id, companyId:f.get('companyId'), name:f.get('name').trim(), title:f.get('title').trim(), dept:f.get('dept').trim(), linkedin:f.get('linkedin').trim(), email:f.get('email').trim(), phone:f.get('phone').trim(), location:f.get('location').trim(), languages:f.get('languages').trim(), relation:f.get('relation'), nextDate:f.get('nextDate'), preferred:f.get('preferred').trim(), notes:f.get('notes').trim() };
+    const idx = state.contacts.findIndex(x=>x.id===id);
+    if(idx>=0) fsUpdate("contacts", id, rec);
+    else fsAdd("contacts", rec);
+    showToast('Contact enregistré');
+    openTab('contacts', false);
+  }
+  async function delContact(id){ if(!confirm('Supprimer ce contact ?')) return; await fsDel("contacts", id); showToast("Contact supprimé"); }
+
+  function activityForm(){ return `
+    <form id="actForm">
+      <div class="row">
+        <div class="col-3"><label>Date</label><input type="date" name="date" value="${fmtDate(new Date())}"></div>
+        <div class="col-3"><label>Entreprise</label><select name="companyId">${state.companies.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+        <div class="col-3"><label>Contact</label><select name="contactId">${state.contacts.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+        <div class="col-3"><label>Type</label><select name="type"><option>Appel</option><option>Email</option><option>DM</option><option>Meeting</option><option>Tâche</option><option>Autre</option></select></div>
+        <div class="col-12"><label>Résumé</label><input name="summary" placeholder="Sujet, contexte…"></div>
+        <div class="col-12"><label>Résultat</label><input name="result" placeholder="Ce qui s'est passé…"></div>
+        <div class="col-4"><label>Prochaine action (date)</label><input type="date" name="nextDate"></div>
+        <div class="col-8"><label>Prochaine action (détail)</label><input name="nextDetail"></div>
+      </div>
+      <div class="space"></div>
+      <div class="toolbar"><button class="btn primary" type="submit">Ajouter l'activité</button></div>
+    </form>`; }
+  function saveActivity(e){
+    e.preventDefault();
+    const f=new FormData(e.target);
+    const rec={ id:uid(), date:f.get('date'), companyId:f.get('companyId'), contactId:f.get('contactId'), type:f.get('type'), summary:f.get('summary').trim(), result:f.get('result').trim(), nextDate:f.get('nextDate'), nextDetail:f.get('nextDetail').trim(), owner: state.settings?.owner||'' };
+    fsAdd("activities", rec);
+    showToast('Activité ajoutée');
+    openTab('activities', false);
+  }
+  async function delActivity(id){ if(!confirm('Supprimer cette activité ?')) return; await fsDel("activities", id); showToast("Activité supprimée"); }
+
+  function sequenceForm(){ return `
+    <form id="seqForm">
+      <div class="row">
+        <div class="col-5"><label>Nom séquence</label><input name="name" required placeholder="Ex: Connexion LinkedIn (FR)"></div>
+        <div class="col-2"><label>Étape</label><input type="number" name="step" min="1" value="1"></div>
+        <div class="col-2"><label>Jours d'attente</label><input type="number" name="wait" min="0" value="0"></div>
+        <div class="col-3"><label>Canal</label><input name="channel" placeholder="LinkedIn DM / Email…" value="LinkedIn DM"></div>
+        <div class="col-12"><label>Message modèle</label><textarea name="template" placeholder="Le message ici avec {variables}"></textarea></div>
+      </div>
+      <div class="space"></div>
+      <div class="toolbar"><button class="btn primary" type="submit">Ajouter la séquence</button></div>
+    </form>`; }
+  function saveSequence(e){
+    e.preventDefault();
+    const f=new FormData(e.target);
+    const rec={ id:uid(), name:f.get('name').trim(), step:Number(f.get('step')), wait:Number(f.get('wait')), channel:f.get('channel').trim(), template:f.get('template').trim() };
+    fsAdd("sequences", rec);
+    showToast('Séquence ajoutée');
+    openTab('sequences', false);
+  }
+  function renderActivities(el){
+    let data = state.activities.slice();
+    el.innerHTML = `
+      <table>
+        <thead><tr><th>Date</th><th>Entreprise</th><th>Contact</th><th>Type</th><th>Résumé</th><th>Résultat</th><th>Prochaine action</th><th></th></tr></thead>
+        <tbody>
+          ${data.map(a=>{ const co=state.companies.find(x=>x.id===a.companyId); const ct=state.contacts.find(x=>x.id===a.contactId); return `<tr>
+            <td>${fmtDate(a.date)}</td><td>${co? co.name:'—'}</td><td>${ct? ct.name:'—'}</td><td>${a.type}</td>
+            <td class="small">${a.summary||''}</td><td class="small">${a.result||''}</td>
+            <td><span class="pill ${dueClass(a.nextDate)}">${fmtDate(a.nextDate)||'—'}</span><div class="small muted">${a.nextDetail||''}</div></td>
+            <td class="right"><button class="btn danger" data-action="del-activity" data-id="${a.id}">Supprimer</button></td>
+          </tr>`; }).join('')}
+        </tbody>
+      </table>`;
+  }
+  function renderSequences(el){
+    el.innerHTML = `<table><thead><tr><th>Nom</th><th>Étape</th><th>Attente (j)</th><th>Canal</th><th>Modèle</th><th></th></tr></thead><tbody>${state.sequences.map(s=>`<tr><td>${s.name}</td><td>${s.step}</td><td>${s.wait}</td><td>${s.channel}</td><td class='small'>${(s.template||'').replaceAll('\n','<br>')}</td><td class='right'><button class='btn danger' data-action="del-sequence" data-id="${s.id}">Supprimer</button></td></tr>`).join('')}</tbody></table>`;
+  }
+  async function delSequence(id){ if(!confirm('Supprimer cette séquence ?')) return; await fsDel("sequences", id); showToast("Séquence supprimée"); }
+
+  function cardCompany(c){ return `<div class='kb-card' draggable='true' data-id='${c.id}'><div class='title'>${c.name}</div><div class='small muted'>${c.city||''} ${c.country? '· '+c.country:''}</div><div>${(c.tags||'').split(',').filter(Boolean).map(t=>`<span class='tag'>${t.trim()}</span>`).join('')}</div></div>`; }
+  function quickPlan(companyId, days, note){ fsUpdate("companies", companyId, { nextDate:daysFromNow(days), nextNote: note||'' }); showToast("Planifié"); }
+  function quickPlanContact(contactId, days, note){
+    const k=state.contacts.find(x=>x.id===contactId); if(!k) return;
+    const newNotes = note ? ((k.notes? (k.notes + ' · ') : '') + note) : k.notes;
+    fsUpdate("contacts", contactId, { nextDate:daysFromNow(days), notes:newNotes }); showToast("Planifié");
+  }
+  function markDone(kind, id){
+    if(kind==='company'){
+      const c=state.companies.find(x=>x.id===id); if(!c) return;
+      fsAdd("activities", { id:uid(), date:fmtDate(new Date()), companyId:c.id, contactId:'', type:'Tâche', summary:`Terminé: ${c.nextNote||'Action planifiée'}`, result:'Done', nextDate:'', nextDetail:'', owner:state.settings?.owner||'' });
+      fsUpdate("companies", id, {nextDate:'', nextNote:''});
+    }else{
+      const k=state.contacts.find(x=>x.id===id); if(!k) return;
+      fsAdd("activities", { id:uid(), date:fmtDate(new Date()), companyId:k.companyId, contactId:k.id, type:'Tâche', summary:`Terminé (contact): ${k.notes||'Action planifiée'}`, result:'Done', nextDate:'', nextDetail:'', owner:state.settings?.owner||'' });
+      fsUpdate("contacts", id, {nextDate:''});
+    }
+    showToast('Marqué terminé');
+  }
+
+  /* ======================= Imports CSV → Firestore ======================= */
+  function importCompaniesCSV(e){
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=async ()=>{
+      const rows=parseCSV(r.result); const [head,...data]=rows; if(!head) return alert('CSV vide');
+      const idx=(k)=> head.findIndex(h=>h.trim().toLowerCase()===k);
+      const get=(arr,k)=> arr[idx(k)]||'';
+      let count=0;
+      for(const c of (data||[])){
+        if(c.length===0 || !c.some(Boolean)) continue;
+        const name=get(c,'name')||get(c,'société')||get(c,'societe');
+        if(!name) continue;
+        const rec={ id:uid(), name, nameAr:get(c,'nom arabe'), website:get(c,'site'), linkedin:get(c,'linkedin'), sector:get(c,'secteur'), country:get(c,'pays'), city:get(c,'ville'), phone:get(c,'téléphone')||get(c,'telephone'), emails:get(c,'email')||get(c,'emails'), address:get(c,'adresse'), owner:state.settings?.owner||'', priority:get(c,'priorité')||'Moyenne', status:get(c,'statut')||'Prospect', nextDate:get(c,'prochaine action (date)')||'', nextNote:get(c,'prochaine action (détail)')||'', notes:get(c,'notes')||'', tags:get(c,'tags')||'' };
+        await fsAdd("companies", rec); count++;
+      }
+      showToast(count+" entreprises importées");
+    }; r.readAsText(f);
+  }
+  function importContactsCSV(e){
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=async ()=>{
+      const rows=parseCSV(r.result); const [head,...data]=rows; if(!head) return alert('CSV vide');
+      const idx=(k)=> head.findIndex(h=>h.trim().toLowerCase()===k);
+      const get=(arr,k)=> arr[idx(k)]||'';
+      let count=0;
+      for(const c of (data||[])){
+        if(c.length===0 || !c.some(Boolean)) continue;
+        const name=get(c,'nom')||get(c,'name'); if(!name) continue;
+        const companyName=get(c,'entreprise')||get(c,'company')||'';
+        const company = state.companies.find(x=>x.name.toLowerCase()===companyName.toLowerCase()) || state.companies[0];
+        const rec={ id:uid(), companyId: company?.id, name, title:get(c,'titre')||get(c,'title'), dept:get(c,'département')||get(c,'departement')||get(c,'dept'), linkedin:get(c,'linkedin'), email:get(c,'email'), phone:get(c,'téléphone')||get(c,'telephone'), location:get(c,'localisation')||get(c,'location'), languages:get(c,'langues')||get(c,'languages'), relation:get(c,'statut relation')||'À contacter', nextDate:get(c,'prochain contact (date)')||'', preferred:get(c,'canal préféré')||get(c,'preferred')||'', notes:get(c,'notes')||'' };
+        await fsAdd("contacts", rec); count++;
+      }
+      showToast(count+" contacts importés");
+    }; r.readAsText(f);
+  }
+  function importActivitiesCSV(e){
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=async ()=>{
+      const rows=parseCSV(r.result); const [head,...data]=rows; if(!head) return alert('CSV vide');
+      const idx=(k)=> head.findIndex(h=>h.trim().toLowerCase()===k);
+      const get=(arr,k)=> arr[idx(k)]||'';
+      let count=0;
+      for(const a of (data||[])){
+        if(a.length===0 || !a.some(Boolean)) continue;
+        const companyName=get(a,'entreprise')||''; const contactName=get(a,'contact')||'';
+        const company = state.companies.find(x=>x.name.toLowerCase()===companyName.toLowerCase());
+        const contact = state.contacts.find(x=>x.name.toLowerCase()===contactName.toLowerCase());
+        const rec={ id:uid(), date:get(a,'date')||'', companyId:company?.id||'', contactId:contact?.id||'', type:get(a,'type')||'Autre', summary:get(a,'résumé')||get(a,'resume')||'', result:get(a,'résultat')||get(a,'resultat')||'', nextDate:get(a,'prochaine action (date)')||'', nextDetail:get(a,'prochaine action (détail)')||'', owner: state.settings?.owner||'' };
+        await fsAdd("activities", rec); count++;
+      }
+      showToast(count+" activités importées");
+    }; r.readAsText(f);
+  }
+
+  /* ======================= Delegation & Init ======================= */
+  document.getElementById('view').addEventListener('submit', (e)=>{
+    const id = e.target.id;
+    if(id==='companyForm') return saveCompany(e);
+    if(id==='contactForm') return saveContact(e);
+    if(id==='actForm') return saveActivity(e);
+    if(id==='seqForm') return saveSequence(e);
+  });
+  document.getElementById('view').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button'); if(!btn) return;
+    const act = btn.dataset.action;
+    if(!act) return;
+    const id  = btn.dataset.id;
+    if(act==='view-company') return viewCompany(id);
+    if(act==='edit-company') return editCompany(id);
+    if(act==='del-company'){ return delCompany(id); }
+    if(act==='qp-company'){ return quickPlan(id, Number(btn.dataset.days||0), btn.dataset.note||''); }
+    if(act==='edit-contact') return editContact(id);
+    if(act==='del-contact'){ return delContact(id); }
+    if(act==='qp-contact'){ return quickPlanContact(id, Number(btn.dataset.days||0), btn.dataset.note||''); }
+    if(act==='del-activity'){ return delActivity(id); }
+    if(act==='del-sequence'){ return delSequence(id); }
+    if(act==='mark-done'){ return markDone(btn.dataset.kind, id); }
+    if(act==='cancel-edit'){ return cancelEdit(btn.dataset.tab||'dashboard'); }
+  });
+
+  $("#btnExportActivities")?.addEventListener("click", ()=> exportCSV('activities'));
+  buildNav(); // tabs
+  openTab('dashboard', false);
+
+  /* ======================= Notifications locales ======================= */
+  function enableNotifications(){ if(!('Notification' in window)) return alert('Navigateur non compatible'); Notification.requestPermission().then(p=>{ if(p==='granted'){ showToast('Notifications activées'); checkDueAndNotify(); } else { alert('Notifications refusées'); } }); }
+  function calcDueCounts(){
+    const t=new Date(); t.setHours(0,0,0,0);
+    let today=0, overdue=0;
+    state.companies.forEach(c=>{ if(!c.nextDate) return; const d=new Date(c.nextDate); d.setHours(0,0,0,0); if(d<t) overdue++; else if(d.getTime()===t.getTime()) today++; });
+    state.contacts.forEach(c=>{ if(!c.nextDate) return; const d=new Date(c.nextDate); d.setHours(0,0,0,0); if(d<t) overdue++; else if(d.getTime()===t.getTime()) today++; });
+    return {today,overdue};
+  }
+  function checkDueAndNotify(){
+    if(Notification.permission!=='granted') return;
+    const {today,overdue}=calcDueCounts();
+    if(today>0||overdue>0){ new Notification('Mini-CRM',{body:`${today} tâches aujourd’hui • ${overdue} en retard`}); }
+  }
+  setInterval(checkDueAndNotify, 60000);
+
+  /* ======================= Tests ======================= */
+  function runTests(){
+    const results=[]; const ok=(n)=>results.push('✅ '+n); const ko=(n,e)=>results.push('❌ '+n+' → '+e);
+    try{ const out=parseCSV('name,city\r\n"ACME, Inc",Paris\r\n"Line\nBreak",NY'); if(out.length===3 && out[1][0]==='ACME, Inc' && out[2][0]==='Line\nBreak') ok('parseCSV saut de ligne + quotes'); else ko('parseCSV',JSON.stringify(out)); }catch(e){ ko('parseCSV',e); }
+    try{ const sc=scoreCompany(state.companies[0]||{}).score; if(sc>=0 && sc<=100) ok('scoreCompany 0..100'); else ko('scoreCompany',sc); }catch(e){ ko('scoreCompany',e); }
+    try{ if(fmtDate('2024-01-02')==='2024-01-02') ok('fmtDate ISO'); else ko('fmtDate',fmtDate('2024-01-02')); }catch(e){ ko('fmtDate',e); }
+    console.log('%cTests Mini-CRM','background:#0d1726;color:#a5d8ff;padding:4px 8px;border-radius:8px');
+    results.forEach(r=>console.log(r));
+    showToast('Tests terminés (console)');
+  }
+
+  // Fil d’Ariane : si pas connecté → écran login
+  if(!auth.currentUser){ showAuth(); }
+
+  /* ======================= CONSEIL RÈGLES FIRESTORE (à coller dans console) =======================
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      function isMember(orgId) {
+        return request.auth != null
+          && (
+               exists(/databases/$(database)/documents/orgs/$(orgId))
+             )
+          && (
+               // option 1 : liste d'emails autorisés
+               exists(/databases/$(database)/documents/orgs/$(orgId)) &&
+               (request.auth.token.email in get(/databases/$(database)/documents/orgs/$(orgId)).data.members)
+             || // option 2 : domaine autorisé
+               (request.auth.token.email.split('@')[1] in get(/databases/$(database)/documents/orgs/$(orgId)).data.domains)
+             );
+      }
+      match /orgs/{orgId} {
+        allow read: if isMember(orgId);
+        allow write: if isMember(orgId);
+        match /{document=**} {
+          allow read, write: if isMember(orgId);
+        }
+      }
+    }
+  }
+  ================================================================================================ */
+  </script>
+</body>
+</html>
